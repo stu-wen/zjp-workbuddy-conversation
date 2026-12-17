@@ -1,1 +1,43 @@
-@skill:library https://workbuddy.link/p/CLNgnTA41TNzeOorHkS1wM?platform=app&fromSource=workbuddy-app-share-conversation&shareId=3d4c4e5d-edea-4abb-bc0e-1ca24d35a620 
+name: Deploy static content to Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare static site
+        run: |
+          mkdir -p public
+          cp index.html public/index.html
+          curl -fsSL "https://workbuddy-space-static.codebuddy.work/page/page_comm/conversation/v1/index.js" -o public/index.js
+          curl -fsSL "https://workbuddy-space-static.codebuddy.work/page/page_comm/conversation/v1/style.css" -o public/style.css
+          curl -fsSL "https://workbuddy-space-static.codebuddy.work/page/CLNgnTA41TNzeOorHkS1wM/G0iLQrJmQX8m/conversation-data.json" -o public/conversation-data.json
+          touch public/.nojekyll
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "public"
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
